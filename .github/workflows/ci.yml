@@ -61,8 +61,20 @@ jobs:
           docker push ghcr.io/kwxkdx/conduit-web:$GITHUB_SHA
 
   deploy:
-    if: ${{ false }}
-    needs: [unit-tests, secret-scan, build-images]
+    needs: [build-images]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+
     steps:
-      - run: echo "Deploy is temporarily paused"
+      - name: Install Ansible
+        run: pip install ansible-core
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run deployment
+        run: |
+          ansible-playbook \
+            -i deploy/inventory.ini \
+            deploy/playbook.yml \
+            -e "revision=${GITHUB_SHA}"
